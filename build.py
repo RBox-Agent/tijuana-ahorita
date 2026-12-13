@@ -11,6 +11,10 @@ WEEKS = [{'slug': '2026-12-14', 'label': WEEK}]  # newest first
 
 NAV = ('<nav class="topnav panel"><a href="{up}semana/actual.html">Vista semanal</a>'
        '<a href="{up}semana/">Historial</a>'
+       '<a href="https://cdmx-ahorita.pages.dev/">CDMX</a>'
+       '<a href="https://la-paz-ahorita.pages.dev/">La Paz</a>'
+       '<a href="https://mazatlan-ahorita.pages.dev/">Mazatlán</a>'
+       '<a href="https://san-felipe-ahorita.pages.dev/">San Felipe</a>'
        '<a href="https://rbox-agent.github.io/mexico-docket/">Mexico Docket</a></nav>')
 
 CSP = ("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self'; img-src 'self' data:; "
