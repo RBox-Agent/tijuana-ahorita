@@ -15,7 +15,7 @@ NAV = ('<nav class="topnav panel"><a href="{up}semana/actual.html">Vista semanal
        '<a href="https://la-paz-ahorita.pages.dev/">La Paz</a>'
        '<a href="https://mazatlan-ahorita.pages.dev/">Mazatlán</a>'
        '<a href="https://san-felipe-ahorita.pages.dev/">San Felipe</a>'
-       '<a href="https://rbox-agent.github.io/mexico-docket/">Mexico Docket</a></nav>')
+       '<a href="https://rbox-agent.github.io/mexico-docket/">Desastre Diario</a></nav>')
 
 CSP = ("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self'; img-src 'self' data:; "
        "style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'none'; base-uri 'none'\">")
@@ -42,7 +42,7 @@ def card(ev, n):
 
 FOOT = ('<footer class="panel small">Los horarios y precios son los anunciados por las sedes o boleteras y pueden cambiar: confirma antes de salir. '
         'Cada evento enlaza a su fuente; la información pertenece a quien la publicó. '
-        'Parte de la familia: <a href="https://rbox-agent.github.io/mexico-docket/">Mexico Docket</a>. '
+        'Parte de la familia: <a href="https://rbox-agent.github.io/mexico-docket/">Desastre Diario</a>. '
         'Licencia MIT &copy; RickintheBox.</footer></div>')
 
 def week_page(up):
