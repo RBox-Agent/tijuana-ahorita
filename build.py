@@ -11,7 +11,7 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 WEEKS = [{'slug': '2026-12-14', 'label': WEEK}]  # newest first
 
 NAV = ('<nav class="topnav panel" aria-label="Ciudades y noticias"><a href="{up}index.html">Tijuana</a><a href="{up}semana/actual.html">Vista semanal</a>'
-       '<a href="{up}semana/">Historial</a>'
+       '<a href="{up}semana/">Historial</a><a href="{up}linea/">¿Cómo está la línea?</a>'
        '<a href="https://cdmx-ahorita.pages.dev/">CDMX</a>'
        '<a href="https://la-paz-ahorita.pages.dev/">La Paz</a>'
        '<a href="https://mazatlan-ahorita.pages.dev/">Mazatlán</a>'
@@ -21,9 +21,10 @@ NAV = ('<nav class="topnav panel" aria-label="Ciudades y noticias"><a href="{up}
 CSP = ("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self'; img-src 'self' data:; "
        "style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'none'; base-uri 'none'\">")
 
-def head(title, up):
+def head(title, up, realtime=False):
+    csp = CSP.replace("connect-src 'self'", "connect-src 'self' https://bwt.cbp.gov") if realtime else CSP
     return ('<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-            f'{CSP}<meta name="description" content="{E(WEEK)}: eventos, conciertos y paseos en Tijuana y Rosarito, con horarios, precios anunciados y fuentes.">'
+            f'{csp}<meta name="description" content="{E(WEEK)}: eventos, conciertos y paseos en Tijuana y Rosarito, con horarios, precios anunciados y fuentes.">'
             f'<title>{E(title)}</title><link rel="stylesheet" href="{up}assets/style.css"></head><body><div class="page-shell">'
             + NAV.replace('{up}', up))
 
@@ -124,6 +125,9 @@ portada = (head('Tijuana Ahorita // Guía semanal de Tijuana', '') +
     f'<p class="small">{total} eventos con fecha, {npaseos} paseos por zona y {len(SPORTS_LEADS) + 1} fichas de deportes y lucha. '
     'Empieza por «Lo mejor de la semana» y baja a la agenda día por día.</p>'
     f'<p><a class="sgo" href="semana/{cur["slug"]}.html">Abrir la semana &rarr;</a></p></section>'
+    '<section class="panel door"><p class="eyebrow">FRONTERA</p><h2><a href="linea/">¿Cómo está la línea?</a></h2>'
+    '<p class="small">Espera en las garitas de San Ysidro a Tecate, con hora del reporte de CBP y noticias de la frontera.</p>'
+    '<p><a class="sgo" href="linea/">Ver garitas &rarr;</a></p></section>'
     '<section class="panel door"><p class="eyebrow">HISTORIAL</p>'
     '<h2><a href="semana/">Semanas anteriores</a></h2>'
     '<p class="small">Cada semana queda guardada con su propia dirección, para consultar qué hubo en fechas pasadas. '
@@ -1575,6 +1579,52 @@ hero_image = (
 'G{7JQ#y?uHxGjKof!K95RUCb=nFvq`!R)8ji0N}2RNay;?#XSL{8yz~hU`em2JkrQF~Jo=Nn>xFTsJ@tY1V{`th?ZCB;;d0_^lDcW?YrC8#zqz&1aNN#Ki1)807I*?nzj%yznv)YNo6?EysNQX{&+%+10JwuK'
 )
 Path(out, 'assets', 'tijuana.jpg').write_bytes(zlib.decompress(base64.b85decode(hero_image)))
+PORTS = (
+    ('250401', 'San Ysidro', 'Autos y cruce peatonal este (PedEast)'),
+    ('250407', 'PedWest / El Chaparral', 'Cruce peatonal de San Ysidro'),
+    ('250409', 'CBX / Aeropuerto de Tijuana', 'Puente peatonal para pasajeros con vuelo en TIJ'),
+    ('250601', 'Otay Mesa', 'Autos y cruce peatonal'),
+    ('250501', 'Tecate', 'Autos y cruce peatonal'),
+)
+CBP = 'https://bwt.cbp.gov/viewAllPorts'
+CBX = 'https://www.crossborderxpress.com/en/experience/CBX-tips-requirements'
+NEWS = (
+    ('2026-12-12', '12 dic 2026', 'San Ysidro reportó hasta 170 minutos en carril general',
+     'En el reporte de las 15:00 del sábado, Otay Mesa registró 100 minutos en general. Es un corte anterior, no la espera actual.',
+     'https://www.tijuanaenlinea.com/garitas/2026/12/12/reporte-de-garitas-hoy-12-de-diciembre-de-2026-tiempos-de-espera-a-las-300-pm/', 'Tijuana en Línea'),
+    ('2026-12-09', '9 dic 2026', 'Piden limitar el paso de carga cerca del muro dañado en Otay II',
+     'El Colegio de Ingenieros Civiles de Tijuana recomendó evitar el tránsito pesado junto al muro hasta repararlo. La recomendación se refiere al puente de Otay II, no a un cierre de la garita de Otay Mesa.',
+     'https://sintesistv.com/piden-evitar-paso-de-camiones-pesados-por-puente-de-otay-ii/', 'Síntesis TV'),
+)
+
+def border_page(head, foot):
+    ports = ''.join(f'<article class="entry port" data-port="{i}"><h3>{E(name)}</h3><p class="where">{E(kind)}</p>'
+                    '<p class="when port-meta">Sin datos cargados</p><dl class="linea-lanes"></dl><p class="note port-notice" hidden></p></article>'
+                    for i, name, kind in PORTS)
+    news = ''.join(f'<article class="entry"><p class="when"><time datetime="{iso}">{d}</time></p>'
+                   f'<h3>{E(name)}</h3><p class="note">{E(note)}</p><p class="links"><a href="{E(url)}">{E(site)} ↗</a></p></article>'
+                   for iso,d,name,note,url,site in NEWS)
+    sources = f'<a href="{CBP}">Tablero oficial de CBP ↗</a>'
+    return (head('¿Cómo está la línea? // Tijuana Ahorita', '../', realtime=True) +
+        '<main class="linea"><header class="panel linea-header"><div>'
+        '<p class="eyebrow">TIJUANA AHORITA // FRONTERA</p><h1>¿Cómo está la línea?</h1>'
+        '<p class="tagline">Garitas de San Ysidro a Tecate, y noticias de la frontera.</p></div>'
+        '<div class="linea-jumps"><a href="#garitas">Garitas ↓</a><a href="#noticias">Noticias ↓</a></div></header>'
+        '<section class="panel" id="garitas"><p class="eyebrow">MÉXICO → ESTADOS UNIDOS</p><h2>Espera en las garitas</h2>'
+        '<p class="small">Datos de CBP para cruces hacia el norte. La espera cambia; si CBP no reporta un carril, no significa que esté libre.</p>'
+        '<div class="linea-toolbar"><p class="small" id="cbp-status" role="status">Consultando CBP…</p>'
+        '<button type="button" class="linea-button" id="cbp-reload">Actualizar</button></div>'
+        f'<div class="linea-grid">{ports}</div><p class="small">{sources} · <a href="{CBX}">Requisitos del puente CBX ↗</a>. '
+        'El dato de CBX es del cruce fronterizo a pie, no de seguridad ni de documentación del aeropuerto.</p></section>'
+        '<section class="panel" id="noticias"><p class="eyebrow">LA LÍNEA // NOTICIAS</p><h2>Qué cambió en la frontera</h2>'
+        f'<p class="small">Reportes locales seleccionados, separados de la espera actual.</p><div class="linea-grid">{news}</div></section>'
+        f'<noscript><p class="panel small">Activa JavaScript para consultar las fuentes desde esta página o abre el {sources}.</p></noscript></main>'
+        + foot + '<script src="../assets/linea.js" defer></script></body></html>')
+Path(out,'linea').mkdir(exist_ok=True)
+Path(out,'linea','index.html').write_text(border_page(head, FOOT),encoding='utf-8')
+Path(out,'assets','linea.js').write_text("'use strict';\nconst $ = (s) => document.querySelector(s);\nconst node = (tag, value) => Object.assign(document.createElement(tag), {textContent: value});\nconst cbpUrl = 'https://bwt.cbp.gov/api/bwtpublicmod';\nconst dateFmt = new Intl.DateTimeFormat('es-MX', {timeZone:'America/Tijuana',dateStyle:'medium',timeStyle:'short'});\nconst clean = (v) => String(v ?? '').trim().toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');\nconst amount = (v) => /^(?:\\d+)(?:\\.\\d+)?$/.test(String(v)) ? Number(v) : NaN;\nasync function json(url) {\n  const response = await fetch(url,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(12000)});\n  if (!response.ok) throw new Error(String(response.status));\n  return response.json();\n}\nconst laneSpecs = [\n  ['passenger_vehicle_lanes','standard_lanes','Auto · General'],\n  ['passenger_vehicle_lanes','ready_lanes','Auto · Ready Lane'],\n  ['passenger_vehicle_lanes','NEXUS_SENTRI_lanes','Auto · SENTRI'],\n  ['pedestrian_lanes','standard_lanes','A pie · General'],\n  ['pedestrian_lanes','ready_lanes','A pie · Ready Lane'],\n];\nfunction cbpMoment(date, label) {\n  const d = /^(\\d{2})\\/(\\d{2})\\/(\\d{4})$/.exec(date ?? '');\n  const t = /(\\d{1,2}):(\\d{2})\\s*(am|pm)\\s*(PST|PDT)/i.exec(label ?? '');\n  if (!d || !t || +t[1]<1 || +t[1]>12 || +t[2]>59) return NaN;\n  const hour = +t[1]%12 + (t[3].toLowerCase()==='pm'?12:0);\n  const h = String(hour).padStart(2,'0');\n  const offset = t[4].toUpperCase()==='PDT'?'-07:00':'-08:00';\n  return Date.parse(`${d[3]}-${d[1]}-${d[2]}T${h}:${t[2]}:00${offset}`);\n}\nconst timeAgeOK = (ms, limit) => Number.isFinite(ms) && Date.now()-ms >= -60000 && Date.now()-ms <= limit;\nfunction clearPort(card) {\n  card.querySelector('.port-meta').textContent='Sin reporte';\n  card.querySelector('dl').replaceChildren();\n  card.querySelector('.port-notice').hidden=true;\n}\nfunction drawPort(card, p) {\n  if (!p) { clearPort(card); return; }\n  const status = clean(p.port_status);\n  const closed = ['closed','cerrado'].includes(status);\n  const open = ['open','abierto'].includes(status);\n  const pdate = /^(\\d{2})\\/(\\d{2})\\/(\\d{4})$/.exec(p.date ?? '');\n  const ptime = /^\\d{2}:\\d{2}:\\d{2}$/.test(p.time ?? '') ? p.time : '';\n  const localTime = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Tijuana',dateStyle:'short',timeStyle:'medium',hourCycle:'h23'});\n  const localNow = localTime.format(new Date()).replace(' ','T');\n  const portTime = pdate && ptime ? `${pdate[3]}-${pdate[1]}-${pdate[2]}T${ptime}` : '';\n  const statusAge = portTime ? Date.parse(localNow+'Z') - Date.parse(portTime+'Z') : NaN;\n  const statusFresh = Number.isFinite(statusAge) && statusAge >= -60000 && statusAge <= 5400000;\n  const hours = String(p.hours ?? '').replace(/24 hrs\\/day/i,'24 h').replace(/(\\d) am/g,'$1 a. m.').replace(/(\\d) pm/g,'$1 p. m.');\n  card.querySelector('.port-meta').textContent = (statusFresh && closed ? 'Cerrado según CBP' : 'Horario publicado') + (hours ? ` · ${hours}` : '');\n  const entries=[];\n  for (const [group,key,label] of laneSpecs) {\n    if (['250407','250409'].includes(card.dataset.port) && group !== 'pedestrian_lanes') continue;\n    const lane=p[group]?.[key];\n    if (['n/a','no aplica'].includes(clean(lane?.operational_status))) continue;\n    const st=clean(lane?.operational_status), stamp=cbpMoment(p.date,lane?.update_time);\n    const dt=node('dt',label), dd=node('dd','Sin reporte');\n    const mins=amount(lane?.delay_minutes);\n    const closedLane=['lanes closed','carriles cerrados'].includes(st);\n    if ((closed && statusFresh) || (closedLane && statusFresh)) dd.textContent='Cerrado';\n    else if (!closed && ['no delay','sin demora','delay','demora'].includes(st)\n        && (Number.isFinite(mins) || ['no delay','sin demora'].includes(st)) && Number.isFinite(stamp)) {\n      const value=Number.isFinite(mins) ? mins : 0;\n      if (timeAgeOK(stamp, 5400000)) dd.textContent=`${value} min · ${dateFmt.format(new Date(stamp))}`;\n      else if (stamp <= Date.now()) dd.textContent=`Sin dato reciente · Último: ${value} min (${dateFmt.format(new Date(stamp))})`;\n    }\n    entries.push(dt,dd);\n  }\n  if (!entries.length || (!open && !closed)) entries.push(node('dt','Estado'),node('dd','Sin reporte de carriles'));\n  card.querySelector('dl').replaceChildren(...entries);\n  const notice=card.querySelector('.port-notice');\n  const text=String(p.construction_notice??'').trim().slice(0,700);\n  // CBP publishes notices in English; link to the original rather than mixing languages or echoing old directions.\n  notice.hidden=!text;\n  if (text) {\n    const link=node('a','Ver aviso de CBP ↗');\n    link.href='https://bwt.cbp.gov/viewAllPorts';\n    notice.replaceChildren(link);\n  }\n}\nconst cards=[...document.querySelectorAll('[data-port]')];\nlet cbpBusy=false;\nasync function loadCbp() {\n  if(cbpBusy) return;\n  cbpBusy=true;\n  $('#cbp-reload').disabled=true;\n  try {\n    const ports=await json(cbpUrl);\n    if(!Array.isArray(ports)) throw new Error('formato');\n    let matched=0;\n    for (const card of cards) {\n      const p=ports.find(v=>String(v?.port_number)===card.dataset.port);\n      if(p) matched++;\n      drawPort(card,p);\n    }\n    if(!matched) throw new Error('sin cruces');\n    $('#cbp-status').textContent=`Consulta: ${dateFmt.format(new Date())} · hora de Tijuana`;\n  } catch {\n    cards.forEach(clearPort);\n    $('#cbp-status').textContent='No pudimos consultar CBP. Abre su tablero oficial o vuelve a intentar.';\n  } finally { cbpBusy=false; $('#cbp-reload').disabled=false; }\n}\n$('#cbp-reload').addEventListener('click',loadCbp);\nloadCbp();\n",encoding='utf-8')
+with Path(out,'assets','style.css').open('a',encoding='utf-8') as css_file:
+    css_file.write('.linea .linea-header{display:block;background:var(--paper);color:var(--ink)}.linea .linea-header .eyebrow{color:var(--green)}.linea .linea-header .tagline{color:var(--muted)}.linea-jumps,.linea-toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.linea-jumps{margin-top:16px}.linea-jumps a,.linea-button{border:1px solid var(--line);border-radius:8px;padding:9px 13px;background:#fff;color:var(--green);font:inherit;font-weight:650}.linea-button:disabled{opacity:.6}.linea-toolbar{justify-content:space-between;margin-bottom:12px}.linea-toolbar p{margin:0}.linea-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}.linea-grid .entry{min-width:0}.linea-lanes{margin:10px 0 0;font-size:.9rem}.linea-lanes dt{border-top:1px solid var(--line);padding-top:5px}.linea-lanes dd{margin:0 0 5px;color:var(--ink);overflow-wrap:anywhere}.linea .port-meta{margin-top:8px}')
 open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(portada)
 open(os.path.join(out, 'semana', f'{cur["slug"]}.html'), 'w', encoding='utf-8').write(week_page('../'))
 open(os.path.join(out, 'semana', 'index.html'), 'w', encoding='utf-8').write(historial)
