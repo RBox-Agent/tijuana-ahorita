@@ -20,7 +20,9 @@ NAV = ('<nav class="topnav panel" aria-label="Ciudades y noticias"><a href="{up}
        '<a href="https://desastrediario.substack.com/">Boletín (Substack)</a></nav>')
 
 CSP = ("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self'; img-src 'self' data:; "
-       "style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'none'; base-uri 'none'\">")
+       "style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com/beacon.min.js; connect-src 'self' https://cloudflareinsights.com; form-action 'none'; base-uri 'none'\">")
+
+CF_ANALYTICS = '<!-- Cloudflare Web Analytics --><script type=\'module\' src=\'https://static.cloudflareinsights.com/beacon.min.js\' data-cf-beacon=\'{"token": "5166abecdcf8435798f52039097433b2"}\'></script><!-- End Cloudflare Web Analytics -->'
 
 def head(title, up, realtime=False):
     csp = CSP.replace("connect-src 'self'", "connect-src 'self' https://bwt.cbp.gov https://biquote.io https://api.frankfurter.dev") if realtime else CSP
@@ -53,7 +55,7 @@ def card(ev, n):
 FOOT = ('<footer class="panel small">Los horarios y precios son los anunciados por las sedes o boleteras y pueden cambiar: confirma antes de salir. '
         'Cada evento enlaza a su fuente; la información pertenece a quien la publicó. '
         'Parte de la familia: <a href="https://desastrediario.pages.dev/">Desastre Diario</a>. '
-        'Licencia MIT &copy; RickintheBox.</footer></div>')
+        'Licencia MIT &copy; RickintheBox.</footer></div>' + CF_ANALYTICS)
 
 def week_page(up):
     slides = ''.join(
@@ -145,7 +147,7 @@ historial = (head('Tijuana Ahorita // Historial', '../') +
 
 actual = ('<!doctype html><html lang="es"><head><meta charset="utf-8">'
           f'<meta http-equiv="refresh" content="0; url={cur["slug"]}.html"><title>Vista semanal</title></head>'
-          f'<body><p><a href="{cur["slug"]}.html">{E(cur["label"])}</a></p></body></html>')
+          f'<body><p><a href="{cur["slug"]}.html">{E(cur["label"])}</a></p>' + CF_ANALYTICS + '</body></html>')
 
 out = sys.argv[1] if len(sys.argv) > 1 else 'site'
 os.makedirs(os.path.join(out, 'assets'), exist_ok=True)
