@@ -16,7 +16,8 @@ NAV = ('<nav class="topnav panel" aria-label="Ciudades y noticias"><a href="{up}
        '<a href="https://la-paz-ahorita.pages.dev/">La Paz</a>'
        '<a href="https://mazatlan-ahorita.pages.dev/">Mazatlán</a>'
        '<a href="https://san-felipe-ahorita.pages.dev/">San Felipe</a>'
-       '<a href="https://desastrediario.pages.dev/">Desastre Diario</a><a href="https://desastrediario.pages.dev/mexico-eeuu/" id="dd-relaciones">México y Estados Unidos</a></nav>')
+       '<a href="https://desastrediario.pages.dev/">Desastre Diario</a><a href="https://desastrediario.pages.dev/mexico-eeuu/" id="dd-relaciones">México y Estados Unidos</a>'
+       '<a href="https://desastrediario.substack.com/">Boletín (Substack)</a></nav>')
 
 CSP = ("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self'; img-src 'self' data:; "
        "style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'none'; base-uri 'none'\">")
